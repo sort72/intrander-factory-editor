@@ -262,10 +262,27 @@ def recipe_init(
         for m in media
     ]
 
+    video_files = {m.path.name for m in media if m.is_video}
+    # Sentences of an audio-only file (a separate mic) are never cut into the picture.
+    report = TakesReport(
+        sentences=[s for s in report.sentences if s.file in video_files],
+        groups=report.groups,
+        script_coverage=report.script_coverage,
+        silences=report.silences,
+    )
     by_id = {s.id: s for s in report.sentences}
-    best_of = {sid: group.best for group in report.groups for sid in group.sentence_ids}
+    best_of = {}
+    for group in report.groups:
+        kept = [sid for sid in group.sentence_ids if sid in by_id]
+        if kept:
+            best = group.best if group.best in by_id else kept[-1]
+            best_of.update({sid: best for sid in kept})
     if report.script_coverage:
-        order = [best_of.get(sid, sid) for line in report.script_coverage for sid in line["sentence_ids"][:1]]
+        order = [
+            best_of.get(sid, sid)
+            for line in report.script_coverage
+            for sid in [i for i in line["sentence_ids"] if i in by_id][:1]
+        ]
     else:
         order = [s.id for s in report.sentences if best_of.get(s.id, s.id) == s.id]
     order = list(dict.fromkeys(order))
@@ -297,7 +314,9 @@ def recipe_init(
         cursor += end - start
 
     width, height = SIZES[style.format.aspect]
+    mics = [ids[m.path.name] for m in media if not m.is_video]
     return Recipe(
+        audio=AudioTrack(source_id=mics[0] if mics else None),
         style=style,
         output=Output(aspect=style.format.aspect, width=width, height=height, fps=_output_fps(media)),
         sources=sources,

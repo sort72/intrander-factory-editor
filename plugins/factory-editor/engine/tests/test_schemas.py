@@ -110,3 +110,14 @@ def test_recipe_init_centers_landscape_for_portrait_output():
 
     assert recipe.output.width == 1080 and recipe.output.height == 1920
     assert recipe.segments[0].crop.cx == 0.5
+
+
+def test_recipe_init_uses_an_audio_only_file_as_the_mic_not_as_segments():
+    cam = Transcript("cam.mp4", "es", words("hola a todos", 0.0), "x")
+    mic = Transcript("mic.wav", "es", words("hola a todos", 0.5), "x")
+    report = analyze([cam, mic], None)
+
+    recipe = recipe_init([media("cam.mp4", 3.0), media("mic.wav", 3.5, width=0, height=0)], guide(), report)
+
+    assert {s.source_id for s in recipe.segments} == {"a"}
+    assert recipe.audio.source_id == "b"
