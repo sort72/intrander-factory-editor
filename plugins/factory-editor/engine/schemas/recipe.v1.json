@@ -1,0 +1,666 @@
+{
+  "$defs": {
+    "AudioTrack": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "normalize": {
+          "default": true,
+          "title": "Normalize",
+          "type": "boolean"
+        }
+      },
+      "title": "AudioTrack",
+      "type": "object"
+    },
+    "CaptionLine": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "words": {
+          "items": {
+            "$ref": "#/$defs/CaptionWord"
+          },
+          "title": "Words",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "words"
+      ],
+      "title": "CaptionLine",
+      "type": "object"
+    },
+    "CaptionWord": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "emphasis": {
+          "default": false,
+          "title": "Emphasis",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "start",
+        "end"
+      ],
+      "title": "CaptionWord",
+      "type": "object"
+    },
+    "Captions": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "font": {
+          "default": "Montserrat",
+          "enum": [
+            "Montserrat",
+            "Poppins",
+            "Anton",
+            "Bebas Neue",
+            "Inter"
+          ],
+          "title": "Font",
+          "type": "string"
+        },
+        "weight": {
+          "default": "black",
+          "enum": [
+            "regular",
+            "bold",
+            "black"
+          ],
+          "title": "Weight",
+          "type": "string"
+        },
+        "size": {
+          "default": "medium",
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "position": {
+          "default": "bottom",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "uppercase": {
+          "default": true,
+          "title": "Uppercase",
+          "type": "boolean"
+        },
+        "words_per_line": {
+          "default": 3,
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Words Per Line",
+          "type": "integer"
+        },
+        "color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "highlight": {
+          "$ref": "#/$defs/Highlight"
+        },
+        "outline": {
+          "default": true,
+          "title": "Outline",
+          "type": "boolean"
+        },
+        "emojis": {
+          "default": false,
+          "title": "Emojis",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "color",
+        "highlight"
+      ],
+      "title": "Captions",
+      "type": "object"
+    },
+    "Color": {
+      "additionalProperties": false,
+      "properties": {
+        "lut": {
+          "default": "neutral",
+          "enum": [
+            "neutral",
+            "warm-soft",
+            "cool-clean",
+            "high-contrast",
+            "film-fade",
+            "bw"
+          ],
+          "title": "Lut",
+          "type": "string"
+        },
+        "intensity": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Intensity",
+          "type": "number"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "title": "Color",
+      "type": "object"
+    },
+    "Crop": {
+      "additionalProperties": false,
+      "properties": {
+        "cx": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Cx",
+          "type": "number"
+        },
+        "cy": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Cy",
+          "type": "number"
+        },
+        "scale": {
+          "default": 1.0,
+          "maximum": 4.0,
+          "minimum": 1.0,
+          "title": "Scale",
+          "type": "number"
+        }
+      },
+      "title": "Crop",
+      "type": "object"
+    },
+    "Format": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "default": "9:16",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        }
+      },
+      "title": "Format",
+      "type": "object"
+    },
+    "Highlight": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "color",
+          "enum": [
+            "none",
+            "color",
+            "box",
+            "scale"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "color": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Color",
+          "type": "string"
+        }
+      },
+      "required": [
+        "color"
+      ],
+      "title": "Highlight",
+      "type": "object"
+    },
+    "OnScreenText": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "position": {
+          "default": "top",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "title": "Position",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "start",
+        "end"
+      ],
+      "title": "OnScreenText",
+      "type": "object"
+    },
+    "Output": {
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "default": 30,
+          "enum": [
+            24,
+            25,
+            30,
+            60
+          ],
+          "title": "Fps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "aspect",
+        "width",
+        "height"
+      ],
+      "title": "Output",
+      "type": "object"
+    },
+    "Pacing": {
+      "additionalProperties": false,
+      "properties": {
+        "max_pause_ms": {
+          "default": 350,
+          "maximum": 1500,
+          "minimum": 150,
+          "title": "Max Pause Ms",
+          "type": "integer"
+        },
+        "cut_fillers": {
+          "default": true,
+          "title": "Cut Fillers",
+          "type": "boolean"
+        },
+        "avg_shot_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 60,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Shot Seconds"
+        }
+      },
+      "title": "Pacing",
+      "type": "object"
+    },
+    "Segment": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "in": {
+          "minimum": 0,
+          "title": "In",
+          "type": "number"
+        },
+        "out": {
+          "title": "Out",
+          "type": "number"
+        },
+        "crop": {
+          "$ref": "#/$defs/Crop"
+        }
+      },
+      "required": [
+        "source_id",
+        "in",
+        "out"
+      ],
+      "title": "Segment",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "duration": {
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "offset": {
+          "default": 0.0,
+          "title": "Offset",
+          "type": "number"
+        },
+        "kind": {
+          "default": "video",
+          "enum": [
+            "video",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera"
+        },
+        "width": {
+          "default": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "default": 0.0,
+          "title": "Fps",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "duration"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "StyleGuide": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "format": {
+          "$ref": "#/$defs/Format"
+        },
+        "pacing": {
+          "$ref": "#/$defs/Pacing"
+        },
+        "captions": {
+          "$ref": "#/$defs/Captions"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "zooms": {
+          "$ref": "#/$defs/Zooms"
+        },
+        "texts": {
+          "$ref": "#/$defs/Texts"
+        },
+        "hook": {
+          "default": "",
+          "title": "Hook",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "pacing",
+        "captions",
+        "color",
+        "zooms",
+        "texts"
+      ],
+      "title": "StyleGuide",
+      "type": "object"
+    },
+    "Texts": {
+      "additionalProperties": false,
+      "properties": {
+        "hook_title": {
+          "default": false,
+          "title": "Hook Title",
+          "type": "boolean"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "title": "Texts",
+      "type": "object"
+    },
+    "Zoom": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "scale": {
+          "maximum": 1.6,
+          "minimum": 1.0,
+          "title": "Scale",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "scale"
+      ],
+      "title": "Zoom",
+      "type": "object"
+    },
+    "Zooms": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "default": "low",
+          "enum": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Frequency",
+          "type": "string"
+        },
+        "scale": {
+          "default": 1.12,
+          "maximum": 1.4,
+          "minimum": 1.0,
+          "title": "Scale",
+          "type": "number"
+        },
+        "on": {
+          "default": "emphasis",
+          "enum": [
+            "emphasis",
+            "sentence_start",
+            "both"
+          ],
+          "title": "On",
+          "type": "string"
+        }
+      },
+      "title": "Zooms",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "style": {
+      "$ref": "#/$defs/StyleGuide"
+    },
+    "output": {
+      "$ref": "#/$defs/Output"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "audio": {
+      "$ref": "#/$defs/AudioTrack"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/Segment"
+      },
+      "title": "Segments",
+      "type": "array"
+    },
+    "captions": {
+      "items": {
+        "$ref": "#/$defs/CaptionLine"
+      },
+      "title": "Captions",
+      "type": "array"
+    },
+    "zooms": {
+      "items": {
+        "$ref": "#/$defs/Zoom"
+      },
+      "title": "Zooms",
+      "type": "array"
+    },
+    "texts": {
+      "items": {
+        "$ref": "#/$defs/OnScreenText"
+      },
+      "title": "Texts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "style",
+    "output",
+    "sources",
+    "segments"
+  ],
+  "title": "Recipe",
+  "type": "object"
+}
