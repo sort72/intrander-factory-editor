@@ -1,6 +1,6 @@
 [project]
 name = "fedit"
-version = "1.0.0"
+version = "1.0.1"
 description = "Factory editing engine: transcribe, cut, caption, color and export videos from a recipe."
 requires-python = ">=3.12,<3.13"
 dependencies = [

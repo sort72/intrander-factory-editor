@@ -4,7 +4,7 @@ import subprocess
 import pytest
 
 from fedit.media import probe
-from fedit.render import assign_inputs, crop_box, frames, render
+from fedit.render import _segment_audio, assign_inputs, crop_box, frames, render
 from fedit.schemas import Crop, Recipe, StyleGuide
 
 pytestmark = pytest.mark.ffmpeg
@@ -184,3 +184,22 @@ def test_render_segments_out_of_order_has_their_duration(tmp_path, clip):
     durations = stream_durations(render(path, draft=True))
 
     assert abs(durations["video"] - 2.0) < 0.1 and abs(durations["audio"] - 2.0) < 0.1
+
+
+def test_audio_that_starts_before_its_file_is_padded_not_silenced():
+    # After sync the mic may start 0.5 s after the camera: the first half second is silence, the rest is heard.
+    recipe = _recipe([{"source_id": "a", "in": 0, "out": 2}], audio={"source_id": "mic"}).model_copy(deep=True)
+    recipe.source("mic").offset = 0.5
+
+    chain = _segment_audio(0, 1, recipe.segments[0], recipe, {"a": True, "mic": True})
+
+    assert chain.startswith("[1:a]atrim=start=0.000:duration=1.500")
+    assert "adelay=500:all=1" in chain and "apad=whole_dur=2.000" in chain
+
+
+def test_frames_work_when_the_recipe_lacks_the_source_size(tmp_path, clip):
+    info = probe(clip(tmp_path / "a.mp4", seconds=3))
+    unsized = {**source(info), "width": 0, "height": 0}
+    path = write_recipe(tmp_path, [unsized], [{"source_id": "a", "in": 0, "out": 2}])
+
+    assert len(frames(path, per_segment=1)) == 1

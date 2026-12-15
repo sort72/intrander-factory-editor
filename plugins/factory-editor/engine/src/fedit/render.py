@@ -117,8 +117,15 @@ def _segment_audio(index: int, input_index: int, segment: Segment, recipe: Recip
     audio_source = recipe.source(audio_id)
     start = segment.in_ + video_source.offset - audio_source.offset
     tail = f"aresample={SAMPLE_RATE},aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a{index}]"
-    if not has_audio.get(audio_id, False) or start < 0:
+    if not has_audio.get(audio_id, False) or start <= -duration:
         return f"anullsrc=r={SAMPLE_RATE}:cl=stereo,atrim=duration={duration:.3f},{tail}"
+    if start < 0:
+        # The audio file starts inside the segment (after sync): silence first, then what it recorded.
+        delay = round(-start * 1000)
+        return (
+            f"[{input_index}:a]atrim=start=0.000:duration={duration + start:.3f},asetpts=PTS-STARTPTS,"
+            f"adelay={delay}:all=1,apad=whole_dur={duration:.3f},{tail}"
+        )
     return f"[{input_index}:a]atrim=start={start:.3f}:duration={duration:.3f},asetpts=PTS-STARTPTS,{tail}"
 
 
@@ -226,9 +233,18 @@ def frames(recipe_path: Path, per_segment: int = 2) -> list[Path]:
     target.mkdir()
     out_aspect = recipe.output.width / recipe.output.height
     found = []
+    sizes: dict[str, tuple[int, int]] = {}
     for i, segment in enumerate(recipe.segments):
         source = recipe.source(segment.source_id)
-        x, y, w, h = crop_box(source.width, source.height, out_aspect, segment.crop)
+        if segment.source_id not in sizes:
+            width, height = source.width, source.height
+            if not width or not height:
+                from fedit.media import probe
+
+                info = probe(folder / source.path)
+                width, height = info.width, info.height
+            sizes[segment.source_id] = (width, height)
+        x, y, w, h = crop_box(*sizes[segment.source_id], out_aspect, segment.crop)
         for n in range(per_segment):
             at = segment.in_ + segment.duration() * (n + 1) / (per_segment + 1)
             path = target / f"{i + 1:03d}-{n + 1}.jpg"

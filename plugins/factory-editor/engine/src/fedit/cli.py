@@ -8,6 +8,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from fedit import doctor as doctor_module
 from fedit.media import FfmpegError, probe_folder
 
@@ -207,6 +209,12 @@ def main(argv: list[str] | None = None) -> int:
         result = COMMANDS[args.command](args)
     except UsageError as error:
         print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+        return 2
+    except ValidationError as error:
+        problems = "; ".join(
+            f"{'.'.join(str(part) for part in item['loc']) or 'receta'}: {item['msg']}" for item in error.errors()[:5]
+        )
+        print(json.dumps({"ok": False, "error": f"La receta no es válida: {problems}"}, ensure_ascii=False))
         return 2
     except (FfmpegError, FileNotFoundError, RuntimeError) as error:
         print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
