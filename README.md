@@ -14,7 +14,7 @@ Necesitas Claude Code (app de escritorio o terminal) con tu cuenta de Claude.
 1. Agrega este repositorio como marketplace e instala el plugin:
 
    ```
-   claude plugin marketplace add <cuenta>/factory-editor
+   claude plugin marketplace add sort72/intrander-factory-editor
    claude plugin install factory-editor@factory-editor
    ```
 
