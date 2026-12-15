@@ -148,6 +148,13 @@ def _export(args: argparse.Namespace) -> dict:
     return export(Path(args.recipe))
 
 
+@command("sync")
+def _sync(args: argparse.Namespace) -> dict:
+    from fedit.sync import sync_folder
+
+    return sync_folder(Path(args.folder), reference=args.reference)
+
+
 @command("luts")
 def _luts(_: argparse.Namespace) -> dict:
     from fedit.doctor import LUTS_DIR
@@ -184,6 +191,9 @@ def build_parser() -> argparse.ArgumentParser:
     frames.add_argument("--per-segment", type=int, default=2)
     export = sub.add_parser("export", help="premiere.xml, subtitulos.srt and the LUT next to the recipe")
     export.add_argument("recipe")
+    sync = sub.add_parser("sync", help="Offsets of every file against a reference camera or mic, by audio")
+    sync.add_argument("folder")
+    sync.add_argument("--reference", required=True, help="the file the others are lined up to")
     sub.add_parser("luts", help="Rebuild the LUT files")
     schema = sub.add_parser("schema", help="Export the JSON schemas")
     schema.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "schemas"))
