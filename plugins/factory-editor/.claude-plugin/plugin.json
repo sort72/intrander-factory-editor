@@ -1,0 +1,6 @@
+{
+  "name": "factory-editor",
+  "version": "0.1.0",
+  "description": "Edita videos en tu PC con Claude Code siguiendo los estilos de edición de Factory: cortes, subtítulos, color, zooms, reencuadre y exportación a Premiere.",
+  "author": { "name": "Intrander" }
+}

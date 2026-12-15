@@ -1,0 +1,11 @@
+{
+  "name": "factory-editor",
+  "owner": { "name": "Intrander" },
+  "plugins": [
+    {
+      "name": "factory-editor",
+      "source": "./plugins/factory-editor",
+      "description": "Edita videos en tu PC con Claude Code siguiendo los estilos de edición de Factory."
+    }
+  ]
+}
