@@ -126,6 +126,29 @@ def _schema(args: argparse.Namespace) -> dict:
     return {"written": ["style-guide.v1.json", "recipe.v1.json"]}
 
 
+@command("render")
+def _render(args: argparse.Namespace) -> dict:
+    from fedit.render import render
+
+    out = render(Path(args.recipe), draft=args.draft)
+    return {"video": str(out)}
+
+
+@command("frames")
+def _frames(args: argparse.Namespace) -> dict:
+    from fedit.render import frames
+
+    return {"frames": [str(p) for p in frames(Path(args.recipe), per_segment=args.per_segment)]}
+
+
+@command("luts")
+def _luts(_: argparse.Namespace) -> dict:
+    from fedit.doctor import LUTS_DIR
+    from fedit.luts import build_luts
+
+    return {"luts": [p.name for p in build_luts(LUTS_DIR)]}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fedit", description="Factory editing engine")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -146,6 +169,13 @@ def build_parser() -> argparse.ArgumentParser:
     recipe.add_argument("--style", help="a style guide JSON file (from Factory)")
     recipe.add_argument("--script", help="a text file with the approved script")
     recipe.add_argument("--out", default="receta.json")
+    render = sub.add_parser("render", help="The recipe to final.mp4 (or borrador.mp4 with --draft)")
+    render.add_argument("recipe")
+    render.add_argument("--draft", action="store_true")
+    frames = sub.add_parser("frames", help="Key frames of each segment with its crop, in .fedit/frames")
+    frames.add_argument("recipe")
+    frames.add_argument("--per-segment", type=int, default=2)
+    sub.add_parser("luts", help="Rebuild the LUT files")
     schema = sub.add_parser("schema", help="Export the JSON schemas")
     schema.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "schemas"))
     return parser
