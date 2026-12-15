@@ -21,15 +21,30 @@ def path_url(path: str) -> str:
     return "file://localhost" + quote(Path(path).as_posix(), safe="/")
 
 
+NTSC_RATES = (23.976, 29.97, 59.94)
+
+
+def _declared(fps: float) -> tuple[int, bool]:
+    """The timebase and NTSC flag Premiere gets: a measured rate (a VFR phone at 29.98 or 30.02) snaps to the
+    nearest standard one, NTSC only when it is closer to 23.976, 29.97 or 59.94 than to the round rate."""
+    if not fps:
+        return 30, False
+    timebase = round(fps)
+    ntsc = any(abs(fps - rate) < abs(fps - timebase) for rate in NTSC_RATES if round(rate) == timebase)
+    return timebase, ntsc
+
+
 def _rate(parent: ET.Element, fps: float) -> None:
     rate = ET.SubElement(parent, "rate")
-    timebase = round(fps) if fps else 30
+    timebase, ntsc = _declared(fps)
     ET.SubElement(rate, "timebase").text = str(timebase)
-    ET.SubElement(rate, "ntsc").text = "TRUE" if fps and abs(fps - timebase) > 0.01 else "FALSE"
+    ET.SubElement(rate, "ntsc").text = "TRUE" if ntsc else "FALSE"
 
 
 def _frames(seconds: float, fps: float) -> int:
-    return int(round(seconds * (fps or 30)))
+    """Frames at the declared rate, the one Premiere counts them at."""
+    timebase, ntsc = _declared(fps)
+    return int(round(seconds * (timebase * 1000 / 1001 if ntsc else timebase)))
 
 
 class _Builder:

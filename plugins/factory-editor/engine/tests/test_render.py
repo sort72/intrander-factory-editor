@@ -4,7 +4,7 @@ import subprocess
 import pytest
 
 from fedit.media import probe
-from fedit.render import crop_box, frames, render
+from fedit.render import assign_inputs, crop_box, frames, render
 from fedit.schemas import Crop, Recipe, StyleGuide
 
 pytestmark = pytest.mark.ffmpeg
@@ -131,3 +131,56 @@ def test_frames_are_extracted_per_segment(tmp_path, clip):
 
     assert len(found) == 4
     assert all(path.exists() and path.suffix == ".jpg" for path in found)
+
+
+def _recipe(segments, audio=None):
+    return Recipe.model_validate(
+        {
+            "style": StyleGuide.default("9:16").model_dump(),
+            "output": {"aspect": "9:16", "width": 1080, "height": 1920, "fps": 30},
+            "sources": [
+                {"id": "a", "path": "a.mp4", "duration": 600, "width": 1920, "height": 1080, "fps": 30},
+                {"id": "mic", "path": "mic.wav", "duration": 600},
+            ],
+            "segments": segments,
+            "audio": audio or {},
+        }
+    )
+
+
+def test_segments_in_source_order_share_one_input():
+    recipe = _recipe([{"source_id": "a", "in": 0, "out": 2}, {"source_id": "a", "in": 5, "out": 7}])
+
+    paths, video, audio = assign_inputs(recipe)
+
+    assert paths == ["a"] and video == [0, 0] and audio == [0, 0]
+
+
+def test_a_segment_that_goes_back_in_the_file_opens_its_own_input():
+    # Going back would make ffmpeg hold every decoded frame in between: a new input seeks instead.
+    recipe = _recipe([{"source_id": "a", "in": 100, "out": 102}, {"source_id": "a", "in": 0, "out": 2}])
+
+    paths, video, audio = assign_inputs(recipe)
+
+    assert paths == ["a", "a"] and video == [0, 1] and audio == [0, 1]
+
+
+def test_a_separate_mic_gets_its_own_inputs_by_its_own_order():
+    recipe = _recipe(
+        [{"source_id": "a", "in": 100, "out": 102}, {"source_id": "a", "in": 0, "out": 2}], audio={"source_id": "mic"}
+    )
+
+    paths, video, audio = assign_inputs(recipe)
+
+    assert paths == ["a", "mic", "a", "mic"] and video == [0, 2] and audio == [1, 3]
+
+
+def test_render_segments_out_of_order_has_their_duration(tmp_path, clip):
+    info = probe(clip(tmp_path / "a.mp4", seconds=6))
+    path = write_recipe(
+        tmp_path, [source(info)], [{"source_id": "a", "in": 4, "out": 5}, {"source_id": "a", "in": 0.5, "out": 1.5}]
+    )
+
+    durations = stream_durations(render(path, draft=True))
+
+    assert abs(durations["video"] - 2.0) < 0.1 and abs(durations["audio"] - 2.0) < 0.1

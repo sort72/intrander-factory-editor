@@ -65,6 +65,41 @@ def _zoom_expression(recipe: Recipe) -> str | None:
     return "1+" + "+".join(terms)
 
 
+def assign_inputs(recipe: Recipe) -> tuple[list[str], list[int], list[int]]:
+    """The ffmpeg inputs (source ids, in order) and the input each segment's video and audio read from.
+
+    Segments that move forward through a file share one input, decoded once. A segment that starts before the
+    previous one from that input ended gets a new input: reading backwards from one input would make ffmpeg hold
+    every decoded frame in between (gigabytes on a long VSL cut out of order).
+    """
+    paths: list[str] = []
+    video_ends: dict[str, tuple[int, float]] = {}
+    audio_ends: dict[str, tuple[int, float]] = {}
+    video: list[int] = []
+    audio: list[int] = []
+
+    def take(trackers: dict[str, tuple[int, float]], source_id: str, start: float, end: float) -> int:
+        current = trackers.get(source_id)
+        if current is not None and start >= current[1] - 1e-3:
+            index = current[0]
+        else:
+            index = len(paths)
+            paths.append(source_id)
+        trackers[source_id] = (index, end)
+        return index
+
+    for segment in recipe.segments:
+        index = take(video_ends, segment.source_id, segment.in_, segment.out)
+        video.append(index)
+        audio_id = recipe.audio.source_id or segment.source_id
+        if audio_id == segment.source_id:
+            audio.append(index)
+            continue
+        start = segment.in_ + recipe.source(segment.source_id).offset - recipe.source(audio_id).offset
+        audio.append(take(audio_ends, audio_id, start, start + segment.duration()))
+    return paths, video, audio
+
+
 def _segment_video(index: int, input_index: int, segment: Segment, recipe: Recipe, width: int, height: int) -> str:
     source = recipe.source(segment.source_id)
     out_aspect = recipe.output.width / recipe.output.height
@@ -75,9 +110,7 @@ def _segment_video(index: int, input_index: int, segment: Segment, recipe: Recip
     )
 
 
-def _segment_audio(
-    index: int, inputs: dict[str, int], segment: Segment, recipe: Recipe, has_audio: dict[str, bool]
-) -> str:
+def _segment_audio(index: int, input_index: int, segment: Segment, recipe: Recipe, has_audio: dict[str, bool]) -> str:
     video_source = recipe.source(segment.source_id)
     duration = segment.duration()
     audio_id = recipe.audio.source_id or segment.source_id
@@ -86,16 +119,23 @@ def _segment_audio(
     tail = f"aresample={SAMPLE_RATE},aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a{index}]"
     if not has_audio.get(audio_id, False) or start < 0:
         return f"anullsrc=r={SAMPLE_RATE}:cl=stereo,atrim=duration={duration:.3f},{tail}"
-    return f"[{inputs[audio_id]}:a]atrim=start={start:.3f}:duration={duration:.3f},asetpts=PTS-STARTPTS,{tail}"
+    return f"[{input_index}:a]atrim=start={start:.3f}:duration={duration:.3f},asetpts=PTS-STARTPTS,{tail}"
 
 
 def build_graph(
-    recipe: Recipe, inputs: dict[str, int], has_audio: dict[str, bool], fonts: str, lut: str, width: int, height: int
+    recipe: Recipe,
+    inputs: tuple[list[int], list[int]],
+    has_audio: dict[str, bool],
+    fonts: str,
+    lut: str,
+    width: int,
+    height: int,
 ) -> str:
+    video_inputs, audio_inputs = inputs
     chains = []
     for i, segment in enumerate(recipe.segments):
-        chains.append(_segment_video(i, inputs[segment.source_id], segment, recipe, width, height))
-        chains.append(_segment_audio(i, inputs, segment, recipe, has_audio))
+        chains.append(_segment_video(i, video_inputs[i], segment, recipe, width, height))
+        chains.append(_segment_audio(i, audio_inputs[i], segment, recipe, has_audio))
     pairs = "".join(f"[v{i}][a{i}]" for i in range(len(recipe.segments)))
     chains.append(f"{pairs}concat=n={len(recipe.segments)}:v=1:a=1[vc][ac]")
 
@@ -132,23 +172,18 @@ def render(recipe_path: Path, draft: bool = False) -> Path:
 
     from fedit.media import probe
 
-    used = list(
-        dict.fromkeys(
-            [s.source_id for s in recipe.segments] + ([recipe.audio.source_id] if recipe.audio.source_id else [])
-        )
-    )
-    inputs = {source_id: i for i, source_id in enumerate(used)}
-    has_audio = {source_id: probe(folder / recipe.source(source_id).path).has_audio for source_id in used}
+    paths, video_inputs, audio_inputs = assign_inputs(recipe)
+    has_audio = {source_id: probe(folder / recipe.source(source_id).path).has_audio for source_id in set(paths)}
 
     width, height = recipe.output.width, recipe.output.height
     if draft:
         width, height = width // 4 * 2, height // 4 * 2
-    graph = build_graph(recipe, inputs, has_audio, fonts, lut, width, height)
+    graph = build_graph(recipe, (video_inputs, audio_inputs), has_audio, fonts, lut, width, height)
     script = work_dir(folder) / "graph.txt"
     script.write_text(graph, encoding="utf-8")
 
     args = ["-y", "-loglevel", "error"]
-    for source_id in used:
+    for source_id in paths:
         args += ["-i", recipe.source(source_id).path]
     args += ["-/filter_complex", ".fedit/graph.txt", "-map", "[vout]", "-map", "[aout]"]
     if draft:

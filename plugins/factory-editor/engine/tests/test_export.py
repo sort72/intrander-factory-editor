@@ -117,3 +117,22 @@ def test_srt_lines_follow_words_per_line():
     srt = build_srt(recipe())
 
     assert srt.startswith("1\n00:00:00,000 --> 00:00:01,000\nHOLA A TODOS\n")
+
+
+def test_xml_frames_of_a_vfr_source_follow_the_declared_ntsc_rate():
+    # A 30 fps phone measured at 29.98 is declared NTSC: its frames count at 30000/1001, or a late cut drifts.
+    sources = [{"id": "a", "path": "a.mp4", "duration": 3000, "width": 1920, "height": 1080, "fps": 29.98}]
+    segments = [{"source_id": "a", "in": 2400.0, "out": 2402.0}]
+    clip = video_clips(parse(recipe(sources=sources, segments=segments)))[0]
+
+    assert clip.findtext("./file/rate/ntsc") == "TRUE"
+    assert int(clip.findtext("in")) == round(2400 * 30000 / 1001)
+
+
+def test_xml_a_source_near_30_is_not_ntsc():
+    sources = [{"id": "a", "path": "a.mp4", "duration": 30, "width": 1920, "height": 1080, "fps": 30.02}]
+    segments = [{"source_id": "a", "in": 1.0, "out": 2.0}]
+    clip = video_clips(parse(recipe(sources=sources, segments=segments)))[0]
+
+    assert clip.findtext("./file/rate/ntsc") == "FALSE"
+    assert int(clip.findtext("in")) == 30
